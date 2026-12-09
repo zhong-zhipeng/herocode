@@ -63,13 +63,23 @@ def _json_type_to_python(json_type: str) -> type:
     return mapping.get(json_type, str)
 
 
+def _tool_input_schema(tool_def: Any) -> dict[str, Any]:
+    """兼容 MCP SDK 的 inputSchema / input_schema 两种字段名。"""
+    return getattr(tool_def, "input_schema", None) or getattr(tool_def, "inputSchema", None) or {}
+
+
+def _image_mime_type(block: Any) -> str:
+    """兼容 MCP SDK 的 mimeType / mime_type 两种字段名。"""
+    return getattr(block, "mime_type", None) or getattr(block, "mimeType", None) or "unknown"
+
+
 def _extract_text(content: list[Any]) -> str:
     parts: list[str] = []
     for block in content:
         if isinstance(block, mcp_types.TextContent):
             parts.append(block.text)
         elif isinstance(block, mcp_types.ImageContent):
-            parts.append(f"[image: {block.mimeType}]")
+            parts.append(f"[image: {_image_mime_type(block)}]")
         elif isinstance(block, mcp_types.EmbeddedResource):
             resource = block.resource
             if hasattr(resource, "text"):
@@ -95,7 +105,7 @@ class MCPToolWrapper(Tool):
         self.is_concurrency_safe = False
         self.should_defer = True
         self.params_model = _build_params_model(
-            tool_def.name, tool_def.inputSchema
+            tool_def.name, _tool_input_schema(tool_def)
         )
 
     @property
@@ -112,14 +122,14 @@ class MCPToolWrapper(Tool):
         后者只保留顶层类型（object 塌成 dict、array 塌成 list），嵌套结构和
         数组元素类型都丢了。
         """
-        return self._tool_def.inputSchema or {}
+        return _tool_input_schema(self._tool_def)
 
 
     def get_schema(self) -> dict[str, Any]:
         return {
             "name": self.name,
             "description": self.description,
-            "input_schema": self._tool_def.inputSchema,
+            "input_schema": _tool_input_schema(self._tool_def),
         }
 
 
