@@ -3,7 +3,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg">
-  <img alt="CI" src="../../actions/workflows/ci.yml/badge.svg">
+  <img alt="CI" src="https://github.com/zhong-zhipeng/herocode/actions/workflows/ci.yml/badge.svg">
 </p>
 
 HeroCode 是一个面向本地代码仓库的终端 AI 编程 Agent：在终端里完成代码检索、文件修改、命令执行与多轮任务闭环，并提供 macOS 原生桌面端。核心用 Python + asyncio + Textual 实现，桌面端用 Electron 承载本地 Web UI。
@@ -18,24 +18,9 @@ HeroCode 是一个面向本地代码仓库的终端 AI 编程 Agent：在终端�
 | 多任务 | 单 Agent 串行做 | 主从分工，子 Agent 在独立 worktree 执行 |
 | 扩展 | 工具写死在代码里 | MCP 动态装载、Skills、Hooks |
 
-## 终端交互示意
-
-```text
-$ herocode
-╭─ HeroCode ─────────────────────────────────────────────╮
-│ > 找出 main() 的入口，顺手看一下参数解析在哪个文件       │
-│                                                        │
-│ ● read_file   app/herocode/__main__.py                  │
-│ ● grep        "ArgumentParser"  app/herocode            │
-│                                                        │
-│ 入口在 __main__.py 的 main()；参数解析也在同一个文件里。 │
-│ /rewind 1    恢复上一步                                  │
-╰──────────────────────────────────────────────────────────╯
-```
-
 ## 桌面端界面
 
-桌面端把同一套 Agent 放进一个本地 Web UI。下面是一次真实的"让 Agent 梳理项目结构"的会话：用户提问后，Agent 依次调用 `Bash`、`Glob`、`ReadFile` 读取源码，写操作会先弹出确认，确认后再继续。
+桌面端把同一套 Agent 放进一个本地 Web UI。左侧是任务列表，中间是对话区，底部可以切换模型与权限，界面如下。
 
 ![HeroCode 桌面端会话界面](docs/demo.png)
 
