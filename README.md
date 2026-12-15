@@ -6,7 +6,7 @@
   <img alt="CI" src="https://github.com/zhong-zhipeng/herocode/actions/workflows/ci.yml/badge.svg">
 </p>
 
-HeroCode 是一个面向本地代码仓库的终端 AI 编程 Agent：在终端里完成代码检索、文件修改、命令执行与多轮任务闭环，并提供 macOS 原生桌面端。核心用 Python + asyncio + Textual 实现，桌面端用 Electron 承载本地 Web UI。
+HeroCode 是一个面向本地代码仓库的终端 AI 编程 Agent：在终端里完成代码检索、文件修改、命令执行与多轮任务闭环，同时提供本地 Web 对话界面。核心用 Python + asyncio + Textual 实现，浏览器界面由本地 WebSocket 服务承载。
 
 ## 为什么做这个
 
@@ -18,11 +18,11 @@ HeroCode 是一个面向本地代码仓库的终端 AI 编程 Agent：在终端�
 | 多任务 | 单 Agent 串行做 | 主从分工，子 Agent 在独立 worktree 执行 |
 | 扩展 | 工具写死在代码里 | MCP 动态装载、Skills、Hooks |
 
-## 桌面端界面
+## Web 对话界面
 
-桌面端把同一套 Agent 放进一个本地 Web UI。左侧是任务列表，中间是对话区，底部可以切换模型与权限，界面如下。
+本地 Web 界面把同一套 Agent 放进浏览器。左侧是任务列表，中间是对话区，底部可以切换模型与权限，界面如下。
 
-![HeroCode 桌面端会话界面](docs/demo.png)
+![HeroCode Web 对话界面](docs/demo.png)
 
 ## 核心能力
 
@@ -61,14 +61,10 @@ herocode/
 │   ├── herocode/             # Agent、工具、权限、会话、MCP、Skills、Teams
 │   ├── tests/
 │   └── pyproject.toml
-├── patches/                  # 构建时应用到源码的补丁（幂等）
-├── electron/                 # Electron 主进程与打包脚本
-├── build.sh / build-native.sh
-├── stop.command
 └── config.example.yaml       # 配置模板
 ```
 
-运行时数据不随仓库分发。终端版默认在 `.herocode/config.yaml`（项目目录）或 `~/.herocode/config.yaml` 读取配置；桌面版把配置、会话与日志放在 `~/Library/Application Support/HeroCodeDesktop/`。
+运行时数据不随仓库分发。默认在 `.herocode/config.yaml`（项目目录）或 `~/.herocode/config.yaml` 读取配置。
 
 ## 快速开始
 
@@ -89,6 +85,8 @@ cp ../config.example.yaml .herocode/config.yaml
 herocode
 ```
 
+Windows 上用 `.venv\Scripts\activate` 激活虚拟环境，其余命令相同。
+
 非交互示例：
 
 ```bash
@@ -97,19 +95,24 @@ herocode -p "列出当前仓库里所有 Python 文件，按目录分组"
 
 常用命令：`/mcp`、`/skill`、`/memory`、`/session`、`/rewind`、`/worktree`、`/tasks`、`/plan`、`/sandbox`、`/trace`、`/status`、`/compact`、`/clear`。
 
-### macOS 桌面端
+### Web 对话界面
 
-环境要求：macOS arm64、Node.js 20+、Python 3.11+。
+环境要求：Python 3.11+。
 
 ```bash
-python3 -m venv runtime
-./runtime/bin/pip install -e ./app
+cd app
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
 
-cd electron && npm install && cd ..
-./build.sh
+mkdir -p .herocode
+cp ../config.example.yaml .herocode/config.yaml
+# 编辑 .herocode/config.yaml，填入模型与 api_key
+
+python -m herocode --remote
 ```
 
-`build-native.sh` 会应用 `patches/` 下的补丁，打包 arm64 App，并把运行时和源码装配进 `HeroCode.app`。首次启动后，在 `~/Library/Application Support/HeroCodeDesktop/.herocode/config.yaml` 填入模型密钥；关闭窗口即退出后端服务，也可用 `./stop.command` 强制停止。App 未签名，macOS 首次拦截时右键 → 打开。
+浏览器打开 `http://127.0.0.1:18888`。Windows 上用 `.venv\Scripts\activate` 激活虚拟环境，其余命令相同。
 
 ## 配置
 
@@ -121,7 +124,7 @@ cd electron && npm install && cd ..
 - `mcp_servers`：本地命令型或远程 HTTP/SSE 型 MCP Server
 - `enable_coordinator_mode`：是否启用主从式多代理
 
-密钥只放在本地配置，不写入仓库或打包产物。
+密钥只放在本地配置，不写入仓库。
 
 ## 测试
 
@@ -134,7 +137,6 @@ python -m pytest -q
 
 - 需要配置可用的模型凭据；没有凭据时无法进行生成与工具调用。
 - 工具执行直接作用于本地文件系统，请先理解权限模式与沙箱选项。
-- 桌面端目前只提供 macOS arm64 构建。
 - 子 Agent 的 worktree 模式依赖本机 Git 可用。
 
 ## 安全

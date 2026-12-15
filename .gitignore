@@ -10,14 +10,6 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# Runtime / build output
-runtime/
-.build-native/
-*.app/
-
-# Node
-node_modules/
-
 # Local config / runtime data
 config.yaml
 .herocode/
