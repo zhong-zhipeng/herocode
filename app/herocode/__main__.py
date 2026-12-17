@@ -62,8 +62,22 @@ def main() -> None:
     try:
         config = load_config()
     except ConfigError as e:
-        print(f"Error: {e}", file=sys.stderr)
-        sys.exit(1)
+        if not args.remote:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
+        from herocode.config import AppConfig, ProviderConfig
+
+        config = AppConfig(
+            providers=[
+                ProviderConfig(
+                    name="unconfigured",
+                    protocol="openai-compat",
+                    base_url="https://api.openai.com/v1",
+                    api_key="",
+                    model="gpt-4o",
+                )
+            ]
+        )
 
     mode_str = args.mode if args.mode else config.permission_mode
     permission_mode = PermissionMode(mode_str)

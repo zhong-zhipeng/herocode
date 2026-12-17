@@ -20,27 +20,34 @@ _SAFE_COMMANDS = frozenset({
     "find", "which", "whereis", "whoami", "hostname", "uname",
     "date", "cal", "uptime", "df", "du", "free", "env", "printenv",
     "file", "stat", "readlink", "realpath", "basename", "dirname",
-    "sort", "uniq", "tr", "cut", "awk", "sed", "grep", "egrep", "fgrep",
-    "diff", "comm", "tee", "xargs", "true", "false", "test",
+    "sort", "uniq", "tr", "cut", "grep", "egrep", "fgrep",
+    "diff", "comm", "true", "false", "test",
     "git status", "git log", "git diff", "git show", "git branch",
     "git tag", "git remote", "git rev-parse", "git ls-files",
     "git blame", "git stash list", "go version", "go env",
-    "node -v", "npm -v", "npx", "python --version", "pip list",
+    "node -v", "npm -v", "python --version", "python3 --version", "pip list",
     "cargo --version", "rustc --version", "java -version", "java --version",
 })
+
+
+def _is_single_safe_command(part: str) -> bool:
+    for safe in _SAFE_COMMANDS:
+        if part == safe or part.startswith(safe + " "):
+            return True
+    return False
 
 
 def is_safe_command(command: str) -> bool:
     trimmed = command.strip()
     if not trimmed:
         return False
-    for ch in ("|", ";", "&&", ">", "$(", "`"):
+    for ch in (">", "$(", "`"):
         if ch in trimmed:
             return False
-    for safe in _SAFE_COMMANDS:
-        if trimmed == safe or trimmed.startswith(safe + " "):
-            return True
-    return False
+    parts = [p.strip() for p in re.split(r"\s*(?:&&|\|\||[;|])\s*", trimmed) if p.strip()]
+    if not parts:
+        return False
+    return all(_is_single_safe_command(p) for p in parts)
 
 
 class DangerousCommandDetector:

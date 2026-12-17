@@ -13,4 +13,5 @@ __pycache__/
 # Local config / runtime data
 config.yaml
 .herocode/
+workspace/
 *.log

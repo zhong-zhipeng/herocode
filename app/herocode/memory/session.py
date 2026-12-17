@@ -248,6 +248,10 @@ class SessionMeta:
     summary: str = ""
     message_count: int = 0
     total_tokens: int = 0
+    provider_name: str = ""
+    model: str = ""
+    reasoning_effort: str = ""
+    context_window: int = 0
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     last_active: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -261,6 +265,14 @@ class SessionMeta:
             "created_at": self.created_at.isoformat(),
             "last_active": self.last_active.isoformat(),
         }
+        if self.provider_name:
+            data["provider_name"] = self.provider_name
+        if self.model:
+            data["model"] = self.model
+        if self.reasoning_effort:
+            data["reasoning_effort"] = self.reasoning_effort
+        if self.context_window:
+            data["context_window"] = self.context_window
         path.write_text(
             json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
         )
@@ -275,6 +287,10 @@ class SessionMeta:
                 summary=data.get("summary", ""),
                 message_count=data.get("message_count", 0),
                 total_tokens=data.get("total_tokens", 0),
+                provider_name=data.get("provider_name", ""),
+                model=data.get("model", ""),
+                reasoning_effort=data.get("reasoning_effort", ""),
+                context_window=int(data.get("context_window", 0) or 0),
                 created_at=datetime.fromisoformat(data["created_at"]),
                 last_active=datetime.fromisoformat(data["last_active"]),
             )
