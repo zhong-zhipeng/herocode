@@ -1,150 +1,117 @@
 # HeroCode
 
 <p align="center">
+  <img alt="CI" src="https://github.com/zhong-zhipeng/herocode/actions/workflows/ci.yml/badge.svg">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg">
-  <img alt="CI" src="https://github.com/zhong-zhipeng/herocode/actions/workflows/ci.yml/badge.svg">
 </p>
 
-HeroCode 是一个面向本地代码仓库的终端 AI 编程 Agent：在终端里完成代码检索、文件修改、命令执行与多轮任务闭环，同时提供本地 Web 对话界面。核心用 Python + asyncio + Textual 实现，浏览器界面由本地 WebSocket 服务承载。
-
-## 为什么做这个
-
-| 维度 | 简单 ReAct 脚本 | HeroCode |
-|---|---|---|
-| 模型接入 | 换模型要改调用代码 | 三种流式协议归一，配置里切 provider |
-| 长对话 | 历史全量塞进 prompt | 工具结果落盘、按需回读、按轮压缩 |
-| 改文件 | 出错只能整段重来 | 检查点 + `/rewind`，文件和对话可分别恢复 |
-| 多任务 | 单 Agent 串行做 | 主从分工，子 Agent 在独立 worktree 执行 |
-| 扩展 | 工具写死在代码里 | MCP 动态装载、Skills、Hooks |
-
-## Web 对话界面
-
-本地 Web 界面把同一套 Agent 放进浏览器。左侧是任务列表，中间是对话区，底部可以切换模型与权限，界面如下。
+HeroCode 是一个面向本地代码仓库的 AI 编程助手，提供 Textual 终端界面与本地 Web 对话界面，基于 Python 与 `asyncio` 实现。
 
 ![HeroCode Web 对话界面](docs/demo.png)
 
-## 核心能力
-
-| 能力 | 说明 | 代码入口 |
-|---|---|---|
-| 多模型协议归一 | 统一 Anthropic Messages、OpenAI Responses 与 Chat Completions 三种流式协议，把文本、工具调用与错误归一成同一套事件流 | [`app/herocode/client.py`](app/herocode/client.py) |
-| 上下文治理 | 大体量工具结果落盘、回传摘要、按需回读；临近窗口上限时按轮次边界做压缩，并保留文件读取与技能调用记录用于恢复 | [`app/herocode/context/manager.py`](app/herocode/context/manager.py) |
-| 分层记忆 | 用户级与项目级记忆分离，Markdown 文件 + 入口索引，按轮次提取偏好、纠正反馈与项目知识 | [`app/herocode/memory/`](app/herocode/memory/) |
-| 回退与续跑 | 工具交互后写检查点，`/rewind` 可只恢复文件、只恢复对话或两者都恢复；会话与文件状态绑定 | [`app/herocode/commands/handlers/rewind.py`](app/herocode/commands/handlers/rewind.py) · [`app/herocode/worktree/`](app/herocode/worktree/) |
-| 多代理协同 | 主 Agent 分解与验收，子 Agent 在独立 worktree 中执行，支持 tmux / iTerm2 窗口与进程内队友 | [`app/herocode/teams/`](app/herocode/teams/) |
-| MCP 动态装载 | 从配置加载多个 MCP Server，发现工具后注册进统一 Tool Registry，支持按需加载策略 | [`app/herocode/mcp/`](app/herocode/mcp/) |
-| Skills | Markdown 格式的技能定义，支持 inline 与 fork 两种执行模式 | [`app/herocode/skills/`](app/herocode/skills/) |
-| 权限与沙箱 | 默认 / 接受编辑 / 计划 / 完全访问四档权限，`bypassPermissions` 需二次确认；支持 seatbelt 与 bubblewrap 沙箱 | [`app/herocode/permissions/`](app/herocode/permissions/) · [`app/herocode/sandbox/`](app/herocode/sandbox/) |
-| Hooks | 按事件触发命令或校验，条件匹配后执行 | [`app/herocode/hooks/`](app/herocode/hooks/) |
-
-## 运行链路
-
-```mermaid
-flowchart LR
-    U[用户输入] --> P[权限检查 / Hook]
-    P --> C[上下文装配<br/>历史 / 摘要 / 记忆 / 工具结果]
-    C --> M[Provider 选择<br/>anthropic / openai / openai-compat]
-    M --> E[流式事件归一<br/>文本 / 工具调用 / 错误]
-    E --> T[工具执行<br/>本地工具 / MCP / Skill / 子 Agent]
-    T --> K[检查点落盘]
-    K --> R[回复与状态更新]
-```
-
-对应代码：`app/herocode/permissions/`、`app/herocode/context/`、`app/herocode/client.py`、`app/herocode/tools/`、`app/herocode/worktree/`。
-
-## 目录结构
-
-```text
-herocode/
-├── app/                      # Python 核心包与测试
-│   ├── herocode/             # Agent、工具、权限、会话、MCP、Skills、Teams
-│   ├── tests/
-│   └── pyproject.toml
-└── config.example.yaml       # 配置模板
-```
-
-运行时数据不随仓库分发。默认在 `.herocode/config.yaml`（项目目录）或 `~/.herocode/config.yaml` 读取配置。
-
 ## 快速开始
 
-### 终端版
-
 环境要求：Python 3.11+。
+
+### macOS / Linux
 
 ```bash
 cd app
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-
-mkdir -p .herocode
-cp ../config.example.yaml .herocode/config.yaml
-# 编辑 .herocode/config.yaml，填入模型与 api_key
-
-herocode
-```
-
-Windows 上用 `.venv\Scripts\activate` 激活虚拟环境，其余命令相同。
-
-非交互示例：
-
-```bash
-herocode -p "列出当前仓库里所有 Python 文件，按目录分组"
-```
-
-常用命令：`/mcp`、`/skill`、`/memory`、`/session`、`/rewind`、`/worktree`、`/tasks`、`/plan`、`/sandbox`、`/trace`、`/status`、`/compact`、`/clear`。
-
-### Web 对话界面
-
-环境要求：Python 3.11+。
-
-```bash
-cd app
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-
-mkdir -p .herocode
-cp ../config.example.yaml .herocode/config.yaml
-# 编辑 .herocode/config.yaml，填入模型与 api_key
-
 python -m herocode --remote
 ```
 
-浏览器打开 `http://127.0.0.1:18888`。Windows 上用 `.venv\Scripts\activate` 激活虚拟环境，其余命令相同。
+### Windows PowerShell
 
-## 配置
+```powershell
+cd app
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.venv\Scripts\python.exe -m herocode --remote
+```
 
-`config.example.yaml` 给出 Anthropic 与 OpenAI 兼容协议示例。常用字段：
+打开 `http://127.0.0.1:18888`，点击左下角 **设置** 选择模板并填入 API Key 即可使用。
 
-- `protocol`：`anthropic` / `openai` / `openai-compat`
-- `reasoning_effort`：`off` / `low` / `high` / `max`
-- `permission_mode`：`default` / `acceptEdits` / `plan` / `bypassPermissions`
-- `mcp_servers`：本地命令型或远程 HTTP/SSE 型 MCP Server
-- `enable_coordinator_mode`：是否启用主从式多代理
+### 终端与非交互模式
 
-密钥只放在本地配置，不写入仓库。
+```bash
+mkdir -p .herocode
+cp ../config.example.yaml .herocode/config.yaml
 
-## 测试
+python -m herocode
+python -m herocode -p "列出当前仓库里所有 Python 文件，按目录分组"
+python -m herocode --mode plan
+```
+
+## 配置示例
+
+完整模板见 [`config.example.yaml`](config.example.yaml)：
+
+```yaml
+providers:
+  - name: anthropic-official
+    protocol: anthropic # anthropic / openai / openai-compat
+    base_url: https://api.anthropic.com
+    api_key: "your-api-key-here"
+    model: claude-sonnet-4-20250514
+    thinking: true
+
+permission_mode: default # default / acceptEdits / plan / bypassPermissions
+
+mcp_servers:
+  - name: context7
+    command: npx
+    args: ["-y", "@upstash/context7-mcp"]
+```
+
+配置固定读取启动目录 `.herocode/config.yaml` 或 `~/.herocode/config.yaml`，密钥仅保存在本地。
+
+## 使用方式
+
+### Web 对话界面
+
+- **工作区**：默认隔离到仓库根目录 `workspace/`；侧栏支持分组折叠、置顶与原位重命名，输入栏支持调用系统原生文件夹选择框。
+- **模型配置**：内置常见供应商模板，填入 API Key 后自动拉取模型列表；每个对话绑定独立的供应商、模型、思考强度与上下文窗口。
+- **对话与文件**：工具调用自动折叠为执行过程摘要；回复中的工作区文件可在右侧分栏预览，右键支持打开文件夹、另存为与引用。
+- **快捷操作**：`+` 菜单支持上传文件与仅问答模式，输入框支持拖入或粘贴文件；用户消息悬停支持复制、回退与原位编辑。
+- **外观与安全**：四档权限模式，顶栏支持全屏（`Alt+F`）与浅色/深色切换。
+
+### 终端命令
+
+`/help` · `/mcp` · `/skill` · `/memory` · `/session` · `/rewind` · `/worktree` · `/tasks` · `/plan` · `/sandbox` · `/trace` · `/status` · `/compact` · `/clear`
+
+## 目录职责
+
+| 路径 | 职责 |
+|---|---|
+| `app/herocode/__main__.py` | CLI 入口（终端 / 非交互 / `--remote`） |
+| `app/herocode/agent.py` | 主 Agent 循环与流式事件 |
+| `app/herocode/client.py` | Anthropic / OpenAI / OpenAI 兼容统一客户端 |
+| `app/herocode/app.py` | Textual 终端界面 |
+| `app/herocode/remote.py` | 本地 HTTP 与 WebSocket 服务 |
+| `app/herocode/web_content.py` | 单文件离线 Web 对话界面 |
+| `app/herocode/tools/` | 内置工具注册与实现 |
+| `app/herocode/permissions/` | 权限模式、规则引擎与危险命令检测 |
+| `app/herocode/context/` | 上下文装配、落盘与压缩 |
+| `app/herocode/memory/` | 分层记忆与会话持久化 |
+| `app/herocode/worktree/` | Git worktree 隔离与检查点 |
+| `app/herocode/commands/handlers/rewind.py` | `/rewind` 回退与续跑 |
+| `app/herocode/mcp/` | MCP 工具动态装载 |
+| `app/herocode/skills/` | Markdown 技能加载与执行 |
+| `app/herocode/hooks/` | 事件钩子 |
+| `app/herocode/teams/` | 多代理协作 |
+| `app/tests/` | 单元测试与集成测试 |
+
+## 验证
 
 ```bash
 cd app
 python -m pytest -q
 ```
 
-## 边界
+## 安全与许可
 
-- 需要配置可用的模型凭据；没有凭据时无法进行生成与工具调用。
-- 工具执行直接作用于本地文件系统，请先理解权限模式与沙箱选项。
-- 子 Agent 的 worktree 模式依赖本机 Git 可用。
-
-## 安全
-
-HeroCode 会在本机执行命令、读写文件并调用外部模型。默认权限模式不会直接放行写操作；`bypassPermissions` 需要二次确认。建议在副本仓库或受控目录中体验，重要仓库先提交或备份。
-
-密钥只放在 `.herocode/config.yaml`，不要提交到版本库。发现安全问题请通过 GitHub Security Advisory 反馈，不要公开 issue。
-
-## 许可
-
-MIT，见 [LICENSE](LICENSE)。
+建议在副本或受控目录中运行，密钥只存本地配置文件。MIT 许可，见 [LICENSE](LICENSE)。
