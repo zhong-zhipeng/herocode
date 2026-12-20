@@ -16,6 +16,7 @@ import os
 import subprocess
 import sys
 import time
+import webbrowser
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -81,8 +82,10 @@ class RemoteServer:
         addr: str = "0.0.0.0",
         port: int = 18888,
         config: object | None = None,
+        open_browser: bool = False,
     ) -> None:
         self._config = config
+        self._open_browser = open_browser
         self.providers = providers
         self._default_provider = providers[0]
         self._active_provider = self._default_provider
@@ -150,7 +153,8 @@ class RemoteServer:
         # 初始化 MCP（如果有配置）
         await self._init_mcp()
 
-        print(f"\n  Remote UI: http://localhost:{self.port}\n")
+        url = f"http://127.0.0.1:{self.port}"
+        print(f"\n  Remote UI: {url}\n")
 
         # websockets 的 serve 支持 process_request 回调来处理普通 HTTP
         async with websockets.serve(
@@ -160,6 +164,8 @@ class RemoteServer:
             process_request=self._process_http_request,
             max_size=4 * 1024 * 1024,  # 4MB 消息上限
         ):
+            if self._open_browser:
+                asyncio.get_running_loop().run_in_executor(None, webbrowser.open, url)
             # 服务器启动后永久阻塞
             await asyncio.Future()
 

@@ -57,6 +57,12 @@ def main() -> None:
         default=False,
         help="Start in remote mode: WebSocket server on 0.0.0.0:18888 with browser UI",
     )
+    parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        default=False,
+        help="Do not automatically open the browser when using --remote",
+    )
     args = parser.parse_args()
 
     try:
@@ -104,6 +110,7 @@ def main() -> None:
             mcp_servers=config.mcp_servers,
             hook_engine=hook_engine,
             config=config,
+            open_browser=not args.no_browser,
         )
         asyncio.run(server.run())
         return
