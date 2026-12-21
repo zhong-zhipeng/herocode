@@ -12,12 +12,13 @@ HeroCode 是一个面向本地代码仓库的 AI 编程助手，提供 Textual �
 
 ## 快速开始
 
-环境要求：Python 3.11+。
+环境要求：Python 3.11+、Git。打开终端（macOS）或 PowerShell（Windows），复制以下对应命令执行：
 
 ### macOS / Linux
 
 ```bash
-cd app
+git clone https://github.com/zhong-zhipeng/herocode.git
+cd herocode/app
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
@@ -27,13 +28,14 @@ python -m herocode --remote
 ### Windows PowerShell
 
 ```powershell
-cd app
+git clone https://github.com/zhong-zhipeng/herocode.git
+cd herocode\app
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[dev]"
 .venv\Scripts\python.exe -m herocode --remote
 ```
 
-打开 `http://127.0.0.1:18888`，点击左下角 **设置** 选择模板并填入 API Key 即可使用。
+服务就绪后会自动打开浏览器访问 `http://127.0.0.1:18888`（加 `--no-browser` 可关闭自动打开）。首次进入点击左下角 **设置** 选择模板并填入 API Key 即可使用。
 
 ### 终端与非交互模式
 
