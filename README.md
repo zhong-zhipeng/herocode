@@ -69,7 +69,7 @@ mcp_servers:
     args: ["-y", "@upstash/context7-mcp"]
 ```
 
-配置固定读取启动目录 `.herocode/config.yaml` 或 `~/.herocode/config.yaml`，密钥仅保存在本地。
+配置、对话记录、记忆与密钥均保存在项目目录内（默认 `app/.herocode/` 与 `workspace/.herocode/`，可通过 `HEROCODE_HOME` 覆盖），不会写入用户主目录；删除项目目录即可完整移除。
 
 ## 使用方式
 
