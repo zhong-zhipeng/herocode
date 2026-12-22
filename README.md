@@ -12,26 +12,40 @@ HeroCode 是一个面向本地代码仓库的 AI 编程助手，提供 Textual �
 
 ## 快速开始
 
-环境要求：Python 3.11+、Git。打开终端（macOS）或 PowerShell（Windows），复制以下对应命令执行：
+环境要求：Git（推荐安装 [uv](https://docs.astral.sh/uv/)，会自动准备 Python 3.11+ 与虚拟环境）。打开终端（macOS）或 PowerShell（Windows），复制以下对应命令执行：
 
-### macOS / Linux
+### 推荐方式（uv，自动管理 Python 版本）
+
+```bash
+git clone https://github.com/zhong-zhipeng/herocode.git
+cd herocode/app
+uv run python -m herocode --remote
+```
+
+> Mac、Linux 与 Windows PowerShell 命令完全相同。`uv` 会自动创建项目内的 `.venv/` 并安装依赖；若本机没有 Python 3.11+，也会自动下载隔离版本。
+
+### 备选方式（已有 Python 3.11+ 时使用 pip）
+
+先用 `python3 --version`（Windows 为 `python --version`）确认版本为 **3.11 及以上**，再执行：
+
+**macOS / Linux**
 
 ```bash
 git clone https://github.com/zhong-zhipeng/herocode.git
 cd herocode/app
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e .
 python -m herocode --remote
 ```
 
-### Windows PowerShell
+**Windows PowerShell**
 
 ```powershell
 git clone https://github.com/zhong-zhipeng/herocode.git
 cd herocode\app
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.venv\Scripts\python.exe -m pip install -e .
 .venv\Scripts\python.exe -m herocode --remote
 ```
 
@@ -111,7 +125,9 @@ mcp_servers:
 
 ```bash
 cd app
-python -m pytest -q
+uv run pytest -q
+# 或使用已激活的 Python 3.11+ 环境：
+# pip install -e ".[dev]" && python -m pytest -q
 ```
 
 ## 安全与许可
