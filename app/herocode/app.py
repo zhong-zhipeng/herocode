@@ -708,7 +708,7 @@ class HeroCodeApp(App):
             return
 
         work_dir = os.getcwd()
-        home = Path.home()
+        from herocode.config import app_data_dir
 
         # 根据配置决定是否启用 OS 级沙箱自动放行
         sandbox_auto_allow = (
@@ -718,7 +718,7 @@ class HeroCodeApp(App):
             detector=DangerousCommandDetector(),
             sandbox=PathSandbox(work_dir),
             rule_engine=RuleEngine(
-                user_rules_path=home / ".herocode" / "permissions.yaml",
+                user_rules_path=app_data_dir() / "permissions.yaml",
                 project_rules_path=Path(work_dir) / ".herocode" / "permissions.yaml",
                 local_rules_path=Path(work_dir) / ".herocode" / "permissions.local.yaml",
             ),

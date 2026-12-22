@@ -4,6 +4,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from herocode.config import app_data_dir
+
 MAX_INCLUDE_DEPTH = 5
 
 
@@ -162,7 +164,7 @@ def load_instructions(project_root: str) -> str:
     3. workDir/HEROCODE.local.md（本地覆盖）
     """
     root = Path(project_root).resolve()
-    home = Path.home()
+    data_dir = app_data_dir()
     seen: set[str] = set()  # 用于文件去重
     sources: list[tuple[str, str]] = []  # (label, content)
 
@@ -193,9 +195,9 @@ def load_instructions(project_root: str) -> str:
             label = abs_str
         sources.append((label, content.rstrip("\n")))
 
-    # 1. 用户全局
-    _add(home / ".herocode" / "HEROCODE.md")
-    _add(home / ".herocode" / "AGENTS.md")
+    # 1. 全局（默认 app/.herocode/）
+    _add(data_dir / "HEROCODE.md")
+    _add(data_dir / "AGENTS.md")
 
     # 2. 项目目录链
     for d in _project_instruction_dirs(root):

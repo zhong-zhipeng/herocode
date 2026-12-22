@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from herocode.config import app_data_dir
 from herocode.teams.progress import TeammateProgress
 
 
@@ -146,10 +147,10 @@ class AgentTeam:
 def teams_base_dir() -> Path:
     """所有团队目录的根。
 
-    放在用户主目录而不是项目目录下，因为窗格队员是独立进程、工作目录可能被
-    worktree 换掉，用主目录才能保证队员进程和 Lead 找到同一份团队配置。
+    默认落在项目目录 app/.herocode/teams/（可通过 HEROCODE_HOME 覆盖），
+    保证队员进程和 Lead 找到同一份团队配置且不在用户主目录留下残留。
     """
-    return Path.home() / ".herocode" / "teams"
+    return app_data_dir() / "teams"
 
 
 def resolve_team_dir(team_name: str) -> Path:

@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from herocode.config import app_data_dir
 from herocode.memory.auto_memory import ENTRYPOINT_NAME, MAX_ENTRYPOINT_LINES
 from herocode.memory.session import SessionManager
 
@@ -39,7 +40,7 @@ class MemoryConsolidator:
     ) -> None:
         self._work_dir = work_dir
         self._mem_dir = os.path.join(work_dir, ".herocode", "memory")
-        self._user_mem_dir = os.path.join(Path.home(), ".herocode", "memory")
+        self._user_mem_dir = str(app_data_dir() / "memory")
         self._min_hours = min_hours
         self._min_sessions = min_sessions
         self._last_scan_at = 0
@@ -144,7 +145,7 @@ class MemoryConsolidator:
             detector=DangerousCommandDetector(),
             sandbox=PathSandbox(self._work_dir, [self._user_mem_dir]),
             rule_engine=RuleEngine(
-                user_rules_path=Path.home() / ".herocode" / "permissions.yaml",
+                user_rules_path=app_data_dir() / "permissions.yaml",
                 project_rules_path=Path(self._work_dir) / ".herocode" / "permissions.yaml",
                 local_rules_path=Path(self._work_dir) / ".herocode" / "permissions.local.yaml",
             ),

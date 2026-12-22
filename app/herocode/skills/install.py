@@ -12,6 +12,8 @@ from urllib.parse import urlparse, quote
 
 import httpx
 
+from herocode.config import app_data_dir
+
 log = logging.getLogger(__name__)
 
 # --- 安全限制：防止恶意 / 错误 URL 拉取过多数据 ---
@@ -263,8 +265,8 @@ def _validate_skill_name(name: str) -> None:
 
 
 def user_skills_root() -> Path:
-    """返回 ~/.herocode/skills，不存在则自动创建。"""
-    root = Path.home() / ".herocode" / "skills"
+    """返回 <HEROCODE_HOME>/skills（默认 app/.herocode/skills），不存在则自动创建。"""
+    root = app_data_dir() / "skills"
     root.mkdir(parents=True, exist_ok=True)
     return root
 

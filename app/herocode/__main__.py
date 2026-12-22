@@ -185,13 +185,13 @@ async def _run_prompt(config, permission_mode, hook_engine, prompt: str, output_
     # 不会抛异常或阻塞启动；失败则退化到映射表。
     await resolve_context_window(provider)
     work_dir = os.getcwd()
-    home = Path.home()
+    from herocode.config import app_data_dir
 
     checker = PermissionChecker(
         detector=DangerousCommandDetector(),
         sandbox=PathSandbox(work_dir),
         rule_engine=RuleEngine(
-            user_rules_path=home / ".herocode" / "permissions.yaml",
+            user_rules_path=app_data_dir() / "permissions.yaml",
             project_rules_path=Path(work_dir) / ".herocode" / "permissions.yaml",
             local_rules_path=Path(work_dir) / ".herocode" / "permissions.local.yaml",
         ),
@@ -603,11 +603,13 @@ async def _run_teammate(team_name: str, agent_name: str) -> None:
         context_window=provider.get_context_window(),
     )
 
+    from herocode.config import app_data_dir
+
     checker = PermissionChecker(
         detector=DangerousCommandDetector(),
         sandbox=PathSandbox(work_dir),
         rule_engine=RuleEngine(
-            user_rules_path=Path.home() / ".herocode" / "permissions.yaml",
+            user_rules_path=app_data_dir() / "permissions.yaml",
             project_rules_path=Path(work_dir) / ".herocode" / "permissions.yaml",
             local_rules_path=Path(work_dir) / ".herocode" / "permissions.local.yaml",
         ),

@@ -168,13 +168,13 @@ class TestModels:
         ))
         assert team.all_idle() is False
 
-    def test_unique_team_name(self, tmp_dir):
-        with patch("herocode.teams.models.Path.home", return_value=Path(tmp_dir)):
-            name1 = unique_team_name("my-team")
-            assert name1 == "my-team"
-            (Path(tmp_dir) / ".herocode" / "teams" / "my-team").mkdir(parents=True)
-            name2 = unique_team_name("my-team")
-            assert name2 == "my-team-2"
+    def test_unique_team_name(self, tmp_dir, monkeypatch):
+        monkeypatch.setenv("HEROCODE_HOME", str(Path(tmp_dir) / ".herocode"))
+        name1 = unique_team_name("my-team")
+        assert name1 == "my-team"
+        (Path(tmp_dir) / ".herocode" / "teams" / "my-team").mkdir(parents=True)
+        name2 = unique_team_name("my-team")
+        assert name2 == "my-team-2"
 
 # =====================================================================
 # 2. SharedTaskStore

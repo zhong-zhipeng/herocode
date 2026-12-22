@@ -6,6 +6,7 @@ from pathlib import Path
 
 import yaml
 
+from herocode.config import app_data_dir
 from herocode.skills.parser import (
     SkillDef,
     SkillParseError,
@@ -23,7 +24,7 @@ class SkillLoader:
     def __init__(self, work_dir: str) -> None:
         self._work_dir = work_dir
         self._project_dir = Path(work_dir) / PROJECT_SKILLS_DIR
-        self._user_dir = Path(USER_SKILLS_DIR).expanduser()
+        self._user_dir = app_data_dir() / "skills"
         self._skills: dict[str, SkillDef] = {}
         self._cache: dict[str, SkillDef] = {}
         self._dir_mod_times: dict[str, float] = {}

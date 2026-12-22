@@ -15,6 +15,7 @@ from pathlib import Path
 import yaml
 
 from herocode.commands.registry import Command, CommandContext, CommandType
+from herocode.config import app_data_dir
 
 log = logging.getLogger(__name__)
 
@@ -131,12 +132,11 @@ def load_user_commands(work_dir: str) -> list[Command]:
     """从用户全局和项目级目录合并加载自定义命令。
 
     搜索路径（后者覆盖前者）：
-      1. ~/.herocode/commands/
+      1. <HEROCODE_HOME>/commands/（默认 app/.herocode/commands/）
       2. <work_dir>/.herocode/commands/
     """
     dirs: list[str] = []
-    home = Path.home()
-    dirs.append(str(home / ".herocode" / "commands"))
+    dirs.append(str(app_data_dir() / "commands"))
     dirs.append(str(Path(work_dir) / ".herocode" / "commands"))
 
     merged: dict[str, Command] = {}

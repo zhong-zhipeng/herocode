@@ -27,6 +27,19 @@ _ENV_KEY_MAP = {
 _ENV_VAR_RE = re.compile(r"\$\{([^}]+)\}")
 
 
+def app_data_dir() -> Path:
+    """Return HeroCode's portable data directory inside the project.
+
+    Defaults to ``<app>/.herocode`` so deleting the repository removes all
+    configs, memories, teams, and installed skills. Override with the
+    ``HEROCODE_HOME`` environment variable.
+    """
+    override = os.environ.get("HEROCODE_HOME", "").strip()
+    if override:
+        return Path(override).expanduser()
+    return Path(__file__).resolve().parent.parent / ".herocode"
+
+
 @dataclass
 class ProviderConfig:
     name: str
@@ -252,15 +265,22 @@ def load_config(path: Path | None = None) -> AppConfig:
         return _load_single_file(path)
 
     cwd = Path.cwd()
-    home = Path.home()
     candidates = [
-        home / ".herocode" / "config.yaml",
+        app_data_dir() / "config.yaml",
         cwd / ".herocode" / "config.yaml",
         cwd / ".herocode" / "config.local.yaml",
     ]
+    # 去重（从 app/ 目录启动时前两个路径相同）
+    unique_candidates: list[Path] = []
+    seen_paths: set[Path] = set()
+    for p in candidates:
+        resolved = p.resolve()
+        if resolved not in seen_paths:
+            seen_paths.add(resolved)
+            unique_candidates.append(p)
 
     merged: AppConfig | None = None
-    for p in candidates:
+    for p in unique_candidates:
         if not p.exists():
             continue
         layer = _load_single_file(p)
@@ -272,6 +292,6 @@ def load_config(path: Path | None = None) -> AppConfig:
     if merged is None:
         raise ConfigError(
             "No config file found. Expected .herocode/config.yaml "
-            "in project or ~/.herocode/config.yaml"
+            "in project or HEROCODE_HOME"
         )
     return merged

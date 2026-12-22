@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 
 from herocode.agents.parser import AgentDef, AgentParseError, parse_agent_file
+from herocode.config import app_data_dir
 
 log = logging.getLogger(__name__)
 
@@ -96,8 +97,8 @@ class AgentLoader:
             if agent_def.agent_type not in seen:
                 seen[agent_def.agent_type] = agent_def
 
-        # 优先级 2：用户级
-        user_path = Path(USER_AGENTS_DIR).expanduser()
+        # 优先级 2：用户级（默认 app/.herocode/agents/）
+        user_path = app_data_dir() / "agents"
         for agent_def in self._scan_directory(user_path, "user"):
             if agent_def.agent_type not in seen:
                 seen[agent_def.agent_type] = agent_def

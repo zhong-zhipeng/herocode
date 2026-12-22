@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from herocode.config import app_data_dir
 from herocode.conversation import ConversationManager, Message
 
 # ---------------------------------------------------------------------------
@@ -55,18 +56,11 @@ def get_auto_mem_path(project_root: str) -> str:
 
 
 def get_user_auto_mem_path() -> str:
-    """返回用户级记忆目录路径：~/.herocode/memory/。
+    """返回用户级记忆目录路径：<HEROCODE_HOME>/memory/。
 
-    用于存储 type=user / type=feedback 的记忆，跨项目跟随用户。
-    如果 HOME 无法解析则返回空字符串。
+    默认落在项目目录 app/.herocode/memory/，避免在用户主目录产生残留。
     """
-    try:
-        home = str(Path.home())
-    except RuntimeError:
-        return ""
-    if not home:
-        return ""
-    return os.path.join(home, ".herocode", "memory") + os.sep
+    return str(app_data_dir() / "memory") + os.sep
 
 
 def is_auto_mem_path(absolute_path: str, project_root: str) -> bool:
@@ -328,7 +322,7 @@ class MemoryManager:
         """用户级 MEMORY.md 的路径（兼容旧接口）。"""
         if self._user_mem_dir:
             return Path(os.path.join(self._user_mem_dir, ENTRYPOINT_NAME))
-        return Path.home() / ".herocode" / "memory" / ENTRYPOINT_NAME
+        return app_data_dir() / "memory" / ENTRYPOINT_NAME
 
     @property
     def project_path(self) -> Path:
@@ -337,8 +331,8 @@ class MemoryManager:
 
     @property
     def user_mem_dir(self) -> Path:
-        """用户级记忆目录（~/.herocode/memory/）。"""
-        return Path(self._user_mem_dir.rstrip(os.sep)) if self._user_mem_dir else Path.home() / ".herocode" / "memory"
+        """用户级记忆目录（<HEROCODE_HOME>/memory/）。"""
+        return Path(self._user_mem_dir.rstrip(os.sep)) if self._user_mem_dir else app_data_dir() / "memory"
 
     @property
     def project_mem_dir(self) -> Path:

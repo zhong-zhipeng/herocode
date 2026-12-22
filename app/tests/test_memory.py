@@ -636,6 +636,7 @@ class TestMemoryManager:
         # 用户级记忆
         user_mem_dir = fake_home / ".herocode" / "memory"
         user_mem_dir.mkdir(parents=True)
+        monkeypatch.setenv("HEROCODE_HOME", str(fake_home / ".herocode"))
         (user_mem_dir / "user_pref.md").write_text(
             "---\nname: coding style\ndescription: prefers spaces\ntype: user\n---\n\nprefer spaces\n",
             encoding="utf-8",
@@ -665,6 +666,7 @@ class TestMemoryManager:
         # 创建记忆文件
         user_mem_dir = fake_home / ".herocode" / "memory"
         user_mem_dir.mkdir(parents=True)
+        monkeypatch.setenv("HEROCODE_HOME", str(fake_home / ".herocode"))
         (user_mem_dir / "test.md").write_text("content", encoding="utf-8")
         (user_mem_dir / "MEMORY.md").write_text("- index\n", encoding="utf-8")
 
@@ -679,7 +681,7 @@ class TestMemoryManager:
     def test_get_display_text_empty(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         fake_home = tmp_path / "home"
         fake_home.mkdir()
-        monkeypatch.setattr(Path, "home", classmethod(lambda cls: fake_home))
+        monkeypatch.setenv("HEROCODE_HOME", str(fake_home / ".herocode"))
         mgr = MemoryManager(str(tmp_path / "project"))
         assert "没有任何自动记忆" in mgr.get_display_text()
 
@@ -687,7 +689,7 @@ class TestMemoryManager:
         """get_memories() 返回单行摘要列表。"""
         fake_home = tmp_path / "home"
         fake_home.mkdir()
-        monkeypatch.setattr(Path, "home", classmethod(lambda cls: fake_home))
+        monkeypatch.setenv("HEROCODE_HOME", str(fake_home / ".herocode"))
 
         project_mem_dir = tmp_path / "project" / ".herocode" / "memory"
         project_mem_dir.mkdir(parents=True)

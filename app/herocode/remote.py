@@ -47,7 +47,7 @@ from herocode.client import LLMClient, create_client, list_provider_models
 from herocode.commands import CommandContext, CommandRegistry, CommandType
 from herocode.commands.handlers import register_all_commands
 from herocode.commands.parser import parse_command
-from herocode.config import MCPServerConfig, ProviderConfig
+from herocode.config import MCPServerConfig, ProviderConfig, app_data_dir
 from herocode.conversation import ConversationManager, Message
 from herocode.hooks import HookEngine
 from herocode.mcp import MCPManager
@@ -539,14 +539,13 @@ class RemoteServer:
         """初始化 Agent 及相关子系统。"""
         provider = self._active_provider
         work_dir = os.getcwd()
-        home = Path.home()
 
         # 权限系统
         checker = PermissionChecker(
             detector=DangerousCommandDetector(),
             sandbox=PathSandbox(work_dir),
             rule_engine=RuleEngine(
-                user_rules_path=home / ".herocode" / "permissions.yaml",
+                user_rules_path=app_data_dir() / "permissions.yaml",
                 project_rules_path=Path(work_dir) / ".herocode" / "permissions.yaml",
                 local_rules_path=Path(work_dir) / ".herocode" / "permissions.local.yaml",
             ),
@@ -1239,11 +1238,11 @@ class RemoteServer:
 
     def _resolve_initial_config_path(self) -> Path:
         project_cfg = Path(os.getcwd()) / ".herocode" / "config.yaml"
-        user_cfg = Path.home() / ".herocode" / "config.yaml"
+        data_cfg = app_data_dir() / "config.yaml"
         if project_cfg.exists():
             return project_cfg
-        if user_cfg.exists():
-            return user_cfg
+        if data_cfg.exists():
+            return data_cfg
         return project_cfg
 
     def _config_write_path(self) -> Path:
@@ -1883,7 +1882,7 @@ class RemoteServer:
             if getattr(self.agent, "permission_checker", None) is not None:
                 self.agent.permission_checker.sandbox = PathSandbox(work_dir)
                 self.agent.permission_checker.rule_engine = RuleEngine(
-                    user_rules_path=Path.home() / ".herocode" / "permissions.yaml",
+                    user_rules_path=app_data_dir() / "permissions.yaml",
                     project_rules_path=target / ".herocode" / "permissions.yaml",
                     local_rules_path=target / ".herocode" / "permissions.local.yaml",
                 )
