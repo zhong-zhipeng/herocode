@@ -32,8 +32,10 @@ from herocode.permissions import (
     PermissionMode,
 )
 from herocode.hooks import HookContext, HookEngine, ToolRejectedError
+from herocode.context.step_pruner import StepPruner
 from herocode.hooks.engine import HookNotification
 from herocode.prompts import build_environment_context, build_plan_mode_reminder, build_system_prompt
+from herocode.recovery import AutoRewindController
 from herocode.tools import ToolRegistry
 from herocode.tools.base import (
     MAX_OUTPUT_CHARS,
@@ -348,6 +350,8 @@ class Agent:
         self.enable_coordinator_mode: bool = False
         self.notification_fn: Callable[[], list[str]] | None = None
         self.file_history: Any = None
+        self.step_pruner = StepPruner()
+        self.auto_rewinder = AutoRewindController()
 
         # 非阻塞 memory recall：prefetch task 与主 LLM 调用并行，工具执行后注入
         self.memory_recall_task: Any | None = None
@@ -561,6 +565,7 @@ class Agent:
                 transcript_path=self._transcript_path,
             )
             if isinstance(compact_result, CompactEvent):
+                self.step_pruner.reset()
                 yield CompactNotification(
                     before_tokens=compact_result.before_tokens,
                     message=f"上下文已压缩（压缩前 {compact_result.before_tokens:,} tokens）",
@@ -764,6 +769,44 @@ class Agent:
             # 合计超限的情况。进历史前把整批处理完，消息一出生就是终态
             apply_tool_result_budget(tool_results, self.session_dir, exempt_ids)
             conversation.add_tool_results_message(tool_results)
+
+            # 连续相同失败检测：达到阈值后自动选择检查点回退并注入失败原因重规划
+            tc_by_id = {tc.tool_id: tc for tc in response.tool_calls}
+            rewind_triggered = False
+            for tr in tool_results:
+                tc_ref = tc_by_id.get(tr.tool_use_id)
+                t_name = tc_ref.tool_name if tc_ref else "tool"
+                t_args = tc_ref.arguments if tc_ref else {}
+                if self.auto_rewinder.record_result(t_name, t_args, tr.content, tr.is_error):
+                    rewind_triggered = True
+                    break
+
+            if rewind_triggered and self.file_history is not None and self.file_history.has_snapshots():
+                outcome = await self.auto_rewinder.rewind(
+                    self.client, self.protocol, conversation, self.file_history
+                )
+                if outcome is not None:
+                    self.step_pruner.reset()
+                    yield CompactNotification(
+                        before_tokens=conversation.last_input_tokens,
+                        message=outcome.notice,
+                    )
+                    yield TurnComplete(turn=iteration)
+                    continue
+
+            # 两轮后按步裁剪：把“动作 + 结果”两条压成一条纯文本 assistant 消息，避免破坏配对
+            self.step_pruner.record_step(conversation, tool_results)
+            prune_res = await self.step_pruner.maybe_prune(
+                self.client, self.protocol, conversation
+            )
+            if prune_res is not None:
+                yield CompactNotification(
+                    before_tokens=prune_res.before_tokens,
+                    message=(
+                        f"已裁剪历史步骤 #{prune_res.step_id}"
+                        f"（{prune_res.before_tokens} → {prune_res.after_tokens} tokens）"
+                    ),
+                )
 
             # 非阻塞 memory recall：工具执行完后检查 prefetch 是否就绪
             if self.memory_recall_task and not self._memory_recall_consumed:
