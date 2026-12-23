@@ -16,6 +16,22 @@ HeroCode 是一个面向本地代码仓库的 AI 编程助手，提供 Textual �
 
 ### 推荐方式（uv，自动管理 Python 版本）
 
+若终端提示找不到 `uv`，先执行对应系统的一行安装命令（装完后若仍未识别，重开一次终端）：
+
+**macOS / Linux**
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+**Windows PowerShell**
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+安装完成后运行：
+
 ```bash
 git clone https://github.com/zhong-zhipeng/herocode.git
 cd herocode/app
